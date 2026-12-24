@@ -1,21 +1,42 @@
 import Fastify from 'fastify';
-import pg from 'pg';
-import { Redis } from 'ioredis';
+import jwt from '@fastify/jwt';
+import { ZodError } from 'zod';
+import { db, redis } from './db.js';
+import { evalRoutes } from './eval.js';
 
-const { DATABASE_URL, REDIS_URL, PORT = '3000' } = process.env;
-if (!DATABASE_URL || !REDIS_URL) {
-  throw new Error('DATABASE_URL and REDIS_URL are required');
-}
+const { JWT_SECRET, ENABLE_EVAL_HOOKS, PORT = '3000' } = process.env;
+if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
 
-const db = new pg.Pool({ connectionString: DATABASE_URL });
-const redis = new Redis(REDIS_URL);
 const app = Fastify({ logger: true });
+await app.register(jwt, { secret: JWT_SECRET });
 
-// Confirms the API can reach both databases
+// One error format for the whole API
+app.setErrorHandler((err: any, req, reply) => {
+  if (err instanceof ZodError) {
+    return reply.code(400).send({ error: {
+      code: 'VALIDATION_ERROR',
+      message: err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+    } });
+  }
+  const status = err.statusCode ?? 500;
+  if (status >= 500) req.log.error(err);
+  return reply.code(status).send({ error: {
+    code: status >= 500 ? 'INTERNAL_ERROR' : err.code ?? 'ERROR',
+    message: status >= 500 ? 'Something went wrong' : err.message,
+  } });
+});
+app.setNotFoundHandler((_req, reply) =>
+  reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
+
+// For the uptime monitor: no database calls
+app.get('/ping', async () => ({ status: 'ok' }));
+
 app.get('/health', async () => {
   await db.query('SELECT 1');
   await redis.ping();
   return { status: 'ok' };
 });
+
+if (ENABLE_EVAL_HOOKS === 'true') await app.register(evalRoutes);
 
 await app.listen({ port: Number(PORT), host: '0.0.0.0' });
