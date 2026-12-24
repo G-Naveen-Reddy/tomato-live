@@ -1,4 +1,4 @@
-const base = 'http://localhost:3000';
+const base = process.env.BASE_URL ?? 'http://localhost:3000';
 
 async function call(path: string, token?: string, body?: unknown, key?: string) {
   const headers: Record<string, string> = {};
