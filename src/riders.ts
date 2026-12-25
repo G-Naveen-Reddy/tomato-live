@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db, redis } from './db.js';
 import { requireRole } from './auth.js';
 import { HttpError } from './errors.js';
+import { notifyOrder, notifyRider } from './tracking.js';
 
 const location = z.object({
   lat: z.number().min(-85).max(85),
@@ -26,6 +27,7 @@ export async function riderRoutes(app: FastifyInstance) {
       .geoadd('riders:geo', lng, lat, id)
       .zadd('riders:seen', Date.now(), id)
       .exec();
+    notifyRider(id, { lat, lng });
     return { ok: true };
   });
 
@@ -60,6 +62,7 @@ export async function riderRoutes(app: FastifyInstance) {
         throw new HttpError(409, 'OFFER_EXPIRED', 'Offer is no longer available');
       }
       await client.query('COMMIT');
+      notifyOrder(orderId); 
       return { accepted: true, order_id: orderId };
     } catch (err) {
       await client.query('ROLLBACK');

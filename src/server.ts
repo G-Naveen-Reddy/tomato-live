@@ -6,6 +6,7 @@ import { evalRoutes } from './eval.js';
 import { orderRoutes } from './orders.js';
 import { paymentRoutes } from './payments.js';
 import { riderRoutes } from './riders.js';
+import { trackingRoutes } from './tracking.js';
 import { startDispatchWorker } from './dispatch.js';
 
 const { JWT_SECRET, ENABLE_EVAL_HOOKS, PORT = '3000' } = process.env;
@@ -40,10 +41,12 @@ app.get('/health', async () => {
   await redis.ping();
   return { status: 'ok' };
 });
+
 if (ENABLE_EVAL_HOOKS === 'true') await app.register(evalRoutes);
 await app.register(orderRoutes);
 await app.register(paymentRoutes);
-await app.register(riderRoutes);        
+await app.register(riderRoutes);
+await app.register(trackingRoutes);
 await startDispatchWorker(app.log);
 
 await app.listen({ port: Number(PORT), host: '0.0.0.0' });

@@ -6,6 +6,7 @@ import { requireRole } from './auth.js';
 import { HttpError } from './errors.js';
 import { checkTransition } from './state.js';
 import { enqueueDispatch } from './dispatch.js';
+import { notifyOrder } from './tracking.js';
 
 const createBody = z.object({
   restaurant_id: z.uuid(),
@@ -130,6 +131,7 @@ export async function orderRoutes(app: FastifyInstance) {
           'UPDATE orders SET status = $2 WHERE id = $1 RETURNING *', [id, status]);
         await client.query('COMMIT');
         if (status === 'READY') await enqueueDispatch(id); // new: start dispatch
+        notifyOrder(id);
         return view(updated.rows[0]);
       } catch (err) {
         await client.query('ROLLBACK');
