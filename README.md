@@ -12,6 +12,7 @@ Order dispatch and live tracking backend.
 - 26 Dec: used Claude to write the simulator script.
 - 26 Dec: used Claude to write the login endpoint and seed script.
 - 26 Dec: used Claude to write the automated tests.
+- 26 Dec: used Claude to add rate limiting.
 
 
 - ## Test logins

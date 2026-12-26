@@ -5,7 +5,10 @@ import { db } from './db.js';
 import { HttpError } from './errors.js';
 
 export async function loginRoutes(app: FastifyInstance) {
-  app.post('/api/auth/login', async (req) => {
+    app.post('/api/auth/login', { config: { rateLimit: {
+    max: 10, timeWindow: '1 minute', hook: 'preHandler',
+    keyGenerator: (req) => String((req.body as any)?.email),
+  } } }, async (req) => {
     const { email, password } = z.object({
       email: z.email(), password: z.string().min(1).max(100),
     }).parse(req.body);

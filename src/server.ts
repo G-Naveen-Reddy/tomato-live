@@ -13,12 +13,20 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { spec } from './docs.js';
 import { loginRoutes } from './login.js';
+import rateLimit from '@fastify/rate-limit';
 
 const { JWT_SECRET, ENABLE_EVAL_HOOKS, PORT = '3000' } = process.env;
 if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
 
 const app = Fastify({ logger: true });
 await app.register(jwt, { secret: JWT_SECRET });
+await app.register(rateLimit, {
+  global: false, // only the routes that ask for it
+  errorResponseBuilder: () => ({
+    statusCode: 429, code: 'RATE_LIMITED',
+    message: 'Too many requests, try again in a minute',
+  }),
+});
 await app.register(swagger, { mode: 'static', specification: { document: spec } });
 await app.register(swaggerUi, { routePrefix: '/docs' });
 

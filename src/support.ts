@@ -94,7 +94,11 @@ async function askAi(question: string, f: Facts) {
 }
 
 export async function supportRoutes(app: FastifyInstance) {
-  app.post('/api/support/ask', { preHandler: requireRole('customer') },
+    app.post('/api/support/ask',
+    { preHandler: requireRole('customer'), config: { rateLimit: {
+      max: 10, timeWindow: '1 minute',
+      keyGenerator: (req) => req.headers.authorization ?? req.ip,
+    } } },
     async (req) => {
       const input = z.object({
         question: z.string().min(1).max(500),
