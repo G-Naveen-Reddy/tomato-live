@@ -12,6 +12,7 @@ import { supportRoutes } from './support.js';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { spec } from './docs.js';
+import { loginRoutes } from './login.js';
 
 const { JWT_SECRET, ENABLE_EVAL_HOOKS, PORT = '3000' } = process.env;
 if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
@@ -50,6 +51,7 @@ app.get('/health', async () => {
 
 if (ENABLE_EVAL_HOOKS === 'true') await app.register(evalRoutes);
 await app.register(orderRoutes);
+await app.register(loginRoutes);
 await app.register(paymentRoutes);
 await app.register(riderRoutes);
 await app.register(trackingRoutes);

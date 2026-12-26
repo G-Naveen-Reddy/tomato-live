@@ -20,6 +20,8 @@ function op(summary: string, path: string, body?: object, auth = true) {
 }
 
 const list: [string, string, string, object?, boolean?][] = [
+  ['post', '/api/auth/login', 'Log in and get a token',
+    obj({ email: str, password: str }), false],
   ['post', '/api/eval/actors', 'Create test users (eval hook)',
     obj({ riders: int, restaurants: int, customers: int, near: point,
       rider_capacity: int }), false],

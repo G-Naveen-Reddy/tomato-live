@@ -10,3 +10,13 @@ Order dispatch and live tracking backend.
 - 26 Dec: used Claude to write the AI support endpoint and its test. The app uses Groq (gpt-oss-120b) for support answers.
 - 26 Dec: used Claude to write the OpenAPI docs.
 - 26 Dec: used Claude to write the simulator script.
+- 26 Dec: used Claude to write the login endpoint and seed script.
+
+
+- ## Test logins
+Password for all: demo1234
+- customer@demo.test
+- restaurant@demo.test
+- rider@demo.test
+- admin@demo.test
+
