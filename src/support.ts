@@ -115,6 +115,7 @@ export async function supportRoutes(app: FastifyInstance) {
         try {
           const text = await askAi(input.question, f);
           if (grounded(text, f)) { answer = text; source = 'ai'; }
+          else req.log.warn({ text }, 'AI answer rejected');
         } catch (err) {
           req.log.warn(err, 'AI unavailable');
         }

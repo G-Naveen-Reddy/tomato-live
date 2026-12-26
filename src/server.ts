@@ -9,12 +9,17 @@ import { riderRoutes } from './riders.js';
 import { trackingRoutes } from './tracking.js';
 import { startDispatchWorker } from './dispatch.js';
 import { supportRoutes } from './support.js';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import { spec } from './docs.js';
 
 const { JWT_SECRET, ENABLE_EVAL_HOOKS, PORT = '3000' } = process.env;
 if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
 
 const app = Fastify({ logger: true });
 await app.register(jwt, { secret: JWT_SECRET });
+await app.register(swagger, { mode: 'static', specification: { document: spec } });
+await app.register(swaggerUi, { routePrefix: '/docs' });
 
 // One error format for the whole API
 app.setErrorHandler((err: any, req, reply) => {
