@@ -26,8 +26,8 @@ export const enqueueDispatch = (orderId: string, delay = 0, attempt = 1) =>
 const enqueueExpiry = (offerId: string, delay: number) =>
   queue.add('expire', { offerId }, { delay });
 
-// Online riders within 5 km, nearest first
-async function nearbyRiders(lat: number, lng: number) {
+// Online riders within the radius, nearest first
+async function nearbyRiders(lat: number, lng: number, radiusKm: number) {
   // Riders silent for 60 seconds go offline
   const stale = await redis.zrangebyscore('riders:seen', 0, Date.now() - 60_000);
   if (stale.length) {
@@ -37,15 +37,49 @@ async function nearbyRiders(lat: number, lng: number) {
       .exec();
   }
   return (await redis.geosearch('riders:geo', 'FROMLONLAT', lng, lat,
-    'BYRADIUS', 5, 'km', 'ASC', 'COUNT', 200)) as string[];
+    'BYRADIUS', radiusKm, 'km', 'ASC', 'COUNT', 200)) as string[];
+}
+
+const WAITING = `o.status = 'READY' AND o.rider_id IS NULL
+  AND o.status_at > now() - interval '30 minutes'
+  AND NOT EXISTS (SELECT 1 FROM offers f
+                  WHERE f.order_id = o.id AND f.status = 'PENDING')`;
+const isSurge = (waiting: number, free: number) => waiting >= 5 && waiting > free;
+
+async function freeSlots(riderIds: string[]) {
+  const { rows } = await db.query(
+    `SELECT COALESCE(SUM(capacity - load), 0)::int AS free
+     FROM riders WHERE id = ANY($1::uuid[])`, [riderIds]);
+  return rows[0].free as number;
+}
+
+export async function surgeReport() {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS waiting FROM orders o WHERE ${WAITING}`);
+  const online = await redis.zrangebyscore('riders:seen', Date.now() - 60_000, '+inf');
+  const free = await freeSlots(online);
+  return { waiting_orders: rows[0].waiting, online_riders: online.length,
+    free_slots: free, surge: isSurge(rows[0].waiting, free) };
 }
 
 async function offerOrder(orderId: string, attempt: number, log: FastifyBaseLogger) {
   const { rows } = await db.query(
-    `SELECT r.lat, r.lng FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+    `SELECT r.lat, r.lng,
+       EXTRACT(EPOCH FROM now() - o.status_at)::float AS waited
+     FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
      WHERE o.id = $1 AND o.status = 'READY' AND o.rider_id IS NULL`, [orderId]);
   if (!rows[0]) return;
-  const candidates = await nearbyRiders(rows[0].lat, rows[0].lng);
+  const { lat, lng, waited } = rows[0];
+
+  // How busy is this area?
+  const area = await db.query(
+    `SELECT count(*)::int AS waiting
+     FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE ${WAITING} AND abs(r.lat - $1) < 0.07 AND abs(r.lng - $2) < 0.07`,
+    [lat, lng]);
+  let candidates = await nearbyRiders(lat, lng, 5);
+  const surge = isSurge(area.rows[0].waiting, await freeSlots(candidates));
+  if (surge) candidates = await nearbyRiders(lat, lng, 8);
 
   const client = await db.connect();
   let offerId: string | undefined;
@@ -88,8 +122,10 @@ async function offerOrder(orderId: string, attempt: number, log: FastifyBaseLogg
   }
 
   if (offerId) await enqueueExpiry(offerId, 30_500);
-  else if (attempt < 100) {
-    await enqueueDispatch(orderId, Math.min(3000 * attempt, 20_000), attempt + 1);
+  else if (waited < 30 * 60) {
+    const delay = surge ? (waited > 60 ? 15_000 : 30_000)
+      : Math.min(3000 * attempt, 20_000);
+    await enqueueDispatch(orderId, delay, attempt + 1);
   } else log.warn({ orderId }, 'no rider found, giving up');
 }
 

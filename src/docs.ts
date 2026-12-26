@@ -44,6 +44,7 @@ const list: [string, string, string, object?, boolean?][] = [
   ['get', '/api/ops/delays', 'Admin: late orders and delay reasons'],
   ['get', '/health', 'Database and Redis check', undefined, false],
   ['get', '/ping', 'Keep-alive', undefined, false],
+  ['get', '/api/ops/surge', 'Admin: waiting orders, free slots and surge flag'],
 ];
 
 const paths: Record<string, any> = {};

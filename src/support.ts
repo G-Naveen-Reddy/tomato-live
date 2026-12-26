@@ -4,6 +4,7 @@ import { db } from './db.js';
 import { requireRole } from './auth.js';
 import { HttpError } from './errors.js';
 import { eta, load } from './tracking.js';
+import { surgeReport } from './dispatch.js';
 
 const STATUSES = ['PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'];
 const LIMIT_MIN: Record<string, number> =
@@ -127,7 +128,8 @@ export async function supportRoutes(app: FastifyInstance) {
       return { order_id: rows[0].id, status: f.status,
         delay_reason: f.delay_reason, answer, source };
     });
-
+  app.get('/api/ops/surge', { preHandler: requireRole('admin') },
+  async () => surgeReport());
   app.get('/api/ops/delays', { preHandler: requireRole('admin') }, async () => {
     const { rows } = await db.query(
       `SELECT id FROM orders WHERE status IN ('PLACED','ACCEPTED','READY','PICKED_UP')
