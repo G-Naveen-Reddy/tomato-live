@@ -28,11 +28,16 @@ const enqueueExpiry = (offerId: string, delay: number) =>
 
 // Online riders within 5 km, nearest first
 async function nearbyRiders(lat: number, lng: number) {
-  const ids = (await redis.geosearch('riders:geo', 'FROMLONLAT', lng, lat,
+  // Riders silent for 60 seconds go offline
+  const stale = await redis.zrangebyscore('riders:seen', 0, Date.now() - 60_000);
+  if (stale.length) {
+    await redis.pipeline()
+      .zrem('riders:geo', ...stale)
+      .zrem('riders:seen', ...stale)
+      .exec();
+  }
+  return (await redis.geosearch('riders:geo', 'FROMLONLAT', lng, lat,
     'BYRADIUS', 5, 'km', 'ASC', 'COUNT', 200)) as string[];
-  if (!ids.length) return [];
-  const seen = await redis.zmscore('riders:seen', ...ids);
-  return ids.filter((_, i) => Number(seen[i]) > Date.now() - 60_000);
 }
 
 async function offerOrder(orderId: string, attempt: number, log: FastifyBaseLogger) {

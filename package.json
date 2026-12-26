@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --env-file=.env node_modules/vitest/vitest.mjs run",
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "tsx src/server.ts"
   },
@@ -35,4 +35,3 @@
     "msgpackr-extract@3.0.7": true
   }
 }
-
