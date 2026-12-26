@@ -7,3 +7,4 @@ Order dispatch and live tracking backend.
 - 24 Dec: used Claude to write the order, state machine, payment webhook code and test scripts.
 - 25 Dec: used Claude to write the rider location, dispatch worker and race test code.
 - 25 Dec: used Claude to write the live tracking (SSE), ETA code and tracking test.
+- 26 Dec: used Claude to write the AI support endpoint and its test. The app uses Groq (gpt-oss-120b) for support answers.

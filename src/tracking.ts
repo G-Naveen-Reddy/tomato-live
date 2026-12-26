@@ -23,7 +23,7 @@ function km(a: Point, b: Point) {
 // Assumes 20 km/h and roads 1.3 times longer than a straight line
 const travel = (a: Point, b: Point) => Math.round((km(a, b) * 1.3 / 20) * 3600);
 
-function eta(o: any, rider: Point | null) {
+export function eta(o: any, rider: Point | null) {
   if (o.status === 'DELIVERED') return 0;
   if (o.status === 'CANCELLED') return null;
   const shop = { lat: o.shop_lat, lng: o.shop_lng };
@@ -34,7 +34,7 @@ function eta(o: any, rider: Point | null) {
   return Math.max(prep, pickup) + travel(shop, drop);
 }
 
-const load = async (id: string) => (await db.query(
+export const load = async (id: string) => (await db.query(
   `SELECT o.*, r.lat AS shop_lat, r.lng AS shop_lng
    FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
    WHERE o.id = $1`, [id])).rows[0];

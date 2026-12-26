@@ -128,7 +128,7 @@ export async function orderRoutes(app: FastifyInstance) {
         }
 
         const updated = await client.query(
-          'UPDATE orders SET status = $2 WHERE id = $1 RETURNING *', [id, status]);
+          'UPDATE orders SET status = $2, status_at = now() WHERE id = $1 RETURNING *', [id, status]);
         await client.query('COMMIT');
         if (status === 'READY') await enqueueDispatch(id); // new: start dispatch
         notifyOrder(id);
