@@ -9,3 +9,4 @@ Order dispatch and live tracking backend.
 - 25 Dec: used Claude to write the live tracking (SSE), ETA code and tracking test.
 - 26 Dec: used Claude to write the AI support endpoint and its test. The app uses Groq (gpt-oss-120b) for support answers.
 - 26 Dec: used Claude to write the OpenAPI docs.
+- 26 Dec: used Claude to write the simulator script.
