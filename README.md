@@ -43,7 +43,7 @@ With the server running:
 | Batching 2 orders on one route (`GET /api/riders/:id/route`) | Done |
 
 ## Load test (live, free plans)
-300 orders, 100 riders: all delivered, 0 double assignments, 2.9 s average and 5.4 s worst time to assign.
+300 orders, 100 riders: all delivered, 0 double assignments, 3.0 s average and 6.6 s worst time to assign.
 
 ## AI usage log
 Claude (AI assistant) wrote most of the code, which I set up, ran, tested and deployed.
