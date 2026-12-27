@@ -48,6 +48,7 @@ app.setErrorHandler((err: any, req, reply) => {
 app.setNotFoundHandler((_req, reply) =>
   reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
 
+app.get('/', async (_req, reply) => reply.redirect('/docs'));
 // For the uptime monitor: no database calls
 app.get('/ping', async () => ({ status: 'ok' }));
 
