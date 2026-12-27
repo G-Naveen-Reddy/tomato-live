@@ -61,3 +61,4 @@ Claude (AI assistant) wrote most of the code, which I set up, ran, tested and de
 - 26 Dec: used Claude to write the README and architecture document.
 - 26 Dec: used Claude to write the surge-aware assignment.
 - 27 Dec: used Claude to write batching, the route endpoint and its demo.
+- 27 Dec: used Claude to review the code and fix the schema and answer check.

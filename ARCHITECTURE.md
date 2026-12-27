@@ -32,7 +32,7 @@ Pings go only to Redis GEO. Riders silent for 60 seconds are removed at the next
 ## Trade-offs and limits
 - Live events use in-process memory; several servers would need Redis pub/sub.
 - Unfinished dispatch is recovered from Postgres at startup, not by constant polling.
-- A rider search retries with backoff and stops after 100 attempts- A rider search retries with backoff and stops after 30 minutes.
+- A rider search retries with backoff and stops after 30 minutes.
 - Surge (5 or more waiting orders in an area, more than the free slots) widens the search from 5 to 8 km and retries older orders sooner. This favours them but does not guarantee strict order.
 - ETA is an estimate: straight-line distance x 1.3 at 20 km/h.
 - Replayed payment events get `409`.

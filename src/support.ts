@@ -39,11 +39,18 @@ const fallback = (f: Facts) =>
   (f.estimated_minutes_left
     ? ` Estimated time left: ${f.estimated_minutes_left} minutes.` : '');
 
-// The answer must name the real status, no other status, and no made-up numbers
+// The answer must name the real status, claim no other, and invent no numbers
+const CLAIMS: [RegExp, string[]][] = [
+  [/delivered/i, ['DELIVERED']],
+  [/picked[ _]up|on (its|the) way|out for delivery/i, ['PICKED_UP', 'DELIVERED']],
+  [/cancell?ed/i, ['CANCELLED']],
+];
+
 function grounded(answer: string, f: Facts) {
   const named = STATUSES.filter((s) => new RegExp(`\\b${s}\\b`).test(answer));
   const known: string[] = JSON.stringify(f).match(/\d+/g) ?? [];
   return named.length === 1 && named[0] === f.status &&
+    CLAIMS.every(([words, ok]) => !words.test(answer) || ok.includes(f.status)) &&
     (answer.match(/\d+/g) ?? []).every((n) => known.includes(n));
 }
 
@@ -95,7 +102,7 @@ async function askAi(question: string, f: Facts) {
 }
 
 export async function supportRoutes(app: FastifyInstance) {
-    app.post('/api/support/ask',
+  app.post('/api/support/ask',
     { preHandler: requireRole('customer'), config: { rateLimit: {
       max: 10, timeWindow: '1 minute',
       keyGenerator: (req) => req.headers.authorization ?? req.ip,
@@ -128,8 +135,10 @@ export async function supportRoutes(app: FastifyInstance) {
       return { order_id: rows[0].id, status: f.status,
         delay_reason: f.delay_reason, answer, source };
     });
+
   app.get('/api/ops/surge', { preHandler: requireRole('admin') },
-  async () => surgeReport());
+    async () => surgeReport());
+
   app.get('/api/ops/delays', { preHandler: requireRole('admin') }, async () => {
     const { rows } = await db.query(
       `SELECT id FROM orders WHERE status IN ('PLACED','ACCEPTED','READY','PICKED_UP')
