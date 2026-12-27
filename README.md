@@ -40,7 +40,7 @@ With the server running:
 | G1 race tests, G2 simulator | Done |
 | Rate limiting (login, support) | Done |
 | Surge-aware assignment (`GET /api/ops/surge`, admin) | Done |
-| Batching | Not done |
+| Batching 2 orders on one route (`GET /api/riders/:id/route`) | Done |
 
 ## Load test (live, free plans)
 300 orders, 100 riders: all delivered, 0 double assignments, 2.9 s average and 5.4 s worst time to assign.
@@ -60,3 +60,4 @@ Claude (AI assistant) wrote most of the code, which I set up, ran, tested and de
 - 26 Dec: used Claude to add rate limiting.
 - 26 Dec: used Claude to write the README and architecture document.
 - 26 Dec: used Claude to write the surge-aware assignment.
+- 27 Dec: used Claude to write batching, the route endpoint and its demo.

@@ -32,10 +32,12 @@ Pings go only to Redis GEO. Riders silent for 60 seconds are removed at the next
 ## Trade-offs and limits
 - Live events use in-process memory; several servers would need Redis pub/sub.
 - Unfinished dispatch is recovered from Postgres at startup, not by constant polling.
-- A rider search retries with backoff and stops after 100 attempts.
+- A rider search retries with backoff and stops after 100 attempts- A rider search retries with backoff and stops after 30 minutes.
+- Surge (5 or more waiting orders in an area, more than the free slots) widens the search from 5 to 8 km and retries older orders sooner. This favours them but does not guarantee strict order.
 - ETA is an estimate: straight-line distance x 1.3 at 20 km/h.
 - Replayed payment events get `409`.
 - AI answers are checked against order data; otherwise a fixed answer is used.
 - Rate limits are kept in memory.
 - Eval hooks and demo logins are public, for testing only.
 - Free hosting limits CPU, Redis operations and database hours.
+- Batching prefers a rider already holding a pending or accepted order from the same restaurant with a nearby drop, even if another rider is closer. The route is a simple nearest-next order, and ETAs do not account for the extra stop.

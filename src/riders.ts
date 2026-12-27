@@ -62,7 +62,7 @@ export async function riderRoutes(app: FastifyInstance) {
         throw new HttpError(409, 'OFFER_EXPIRED', 'Offer is no longer available');
       }
       await client.query('COMMIT');
-      notifyOrder(orderId); 
+      notifyOrder(orderId);
       return { accepted: true, order_id: orderId };
     } catch (err) {
       await client.query('ROLLBACK');
@@ -70,5 +70,31 @@ export async function riderRoutes(app: FastifyInstance) {
     } finally {
       client.release();
     }
+  });
+
+  // Stops in order: pickups first, then drops by nearest next
+  app.get('/api/riders/:id/route', auth, async (req) => {
+    const id = self(req);
+    const { rows } = await db.query(
+      `SELECT o.id, o.status, o.drop_lat, o.drop_lng, r.lat, r.lng
+       FROM orders o JOIN restaurants r ON r.id = o.restaurant_id
+       WHERE o.rider_id = $1 AND o.status NOT IN ('DELIVERED','CANCELLED')
+       ORDER BY o.created_at`, [id]);
+
+    const pickups = rows.filter((o) => o.status !== 'PICKED_UP').map((o) =>
+      ({ type: 'pickup', order_id: o.id, lat: o.lat, lng: o.lng }));
+    const left = rows.map((o) =>
+      ({ type: 'drop', order_id: o.id, lat: o.drop_lat, lng: o.drop_lng }));
+    const drops: typeof left = [];
+    let at = { lat: rows[0]?.lat ?? 0, lng: rows[0]?.lng ?? 0 };
+    const gap = (p: { lat: number; lng: number }) =>
+      (p.lat - at.lat) ** 2 + (p.lng - at.lng) ** 2;
+    while (left.length) {
+      left.sort((a, b) => gap(a) - gap(b));
+      const next = left.shift()!;
+      drops.push(next);
+      at = next;
+    }
+    return { stops: [...pickups, ...drops] };
   });
 }

@@ -33,6 +33,7 @@ const list: [string, string, string, object?, boolean?][] = [
     obj({ status: { type: 'string', enum:
       ['ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'] } })],
   ['get', '/api/orders/{id}/track', 'Live status, location and ETA (SSE)'],
+  ['get', '/api/riders/{id}/route', 'Rider: ordered stops for batched orders'],
   ['post', '/api/riders/{id}/location', 'Rider: send location', point],
   ['get', '/api/riders/{id}/offers', 'Rider: list open offers'],
   ['post', '/api/riders/{id}/offers/{offerId}/accept', 'Rider: accept an offer'],

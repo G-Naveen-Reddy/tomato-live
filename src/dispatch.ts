@@ -13,7 +13,8 @@ const connection = {
 };
 
 type Job = { orderId?: string; offerId?: string; attempt?: number };
-const queue = new Queue<Job>('dispatch', {
+const QUEUE = process.env.QUEUE_NAME ?? 'dispatch';
+const queue = new Queue<Job>(QUEUE, {
   connection,
   defaultJobOptions: {
     removeOnComplete: true, removeOnFail: 100,
@@ -81,6 +82,19 @@ async function offerOrder(orderId: string, attempt: number, log: FastifyBaseLogg
   const surge = isSurge(area.rows[0].waiting, await freeSlots(candidates));
   if (surge) candidates = await nearbyRiders(lat, lng, 8);
 
+  // Batching: prefer a rider already collecting a nearby order here
+  const batch = await db.query(
+    `SELECT f.rider_id AS id FROM offers f
+     JOIN orders p ON p.id = f.order_id
+     JOIN orders n ON n.id = $1
+     WHERE f.status IN ('PENDING','ACCEPTED') AND p.status = 'READY'
+       AND p.restaurant_id = n.restaurant_id
+       AND abs(p.drop_lat - n.drop_lat) < 0.018
+       AND abs(p.drop_lng - n.drop_lng) < 0.018`, [orderId]);
+  const mates = new Set<string>(batch.rows.map((r) => r.id));
+  candidates = [...candidates.filter((id) => mates.has(id)),
+    ...candidates.filter((id) => !mates.has(id))];
+
   const client = await db.connect();
   let offerId: string | undefined;
   try {
@@ -96,7 +110,7 @@ async function offerOrder(orderId: string, attempt: number, log: FastifyBaseLogg
       await client.query('COMMIT');
       return;
     }
-    // Reserve one slot on the nearest rider that has room
+    // Reserve one slot on the first suitable rider that has room
     const rider = await client.query(
       `UPDATE riders SET load = load + 1 WHERE id = (
          SELECT id FROM riders
@@ -165,7 +179,7 @@ async function expireOffer(offerId: string) {
 }
 
 export async function startDispatchWorker(log: FastifyBaseLogger) {
-  const worker = new Worker<Job>('dispatch', async (job) => {
+  const worker = new Worker<Job>(QUEUE, async (job) => {
     if (job.name === 'offer') {
       await offerOrder(job.data.orderId!, job.data.attempt ?? 1, log);
     } else {
